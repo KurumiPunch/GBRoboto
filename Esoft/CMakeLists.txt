@@ -12,6 +12,9 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
@@ -42,19 +45,36 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
 )
 
+# 业务代码按目录收集，加减文件不用回来改这里
+file(GLOB_RECURSE USER_SRC CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/Application/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BSP/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Instance/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Algorithm/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Tool/*.cpp
+)
+
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    ${USER_SRC}
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+    ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Instance/Inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Algorithm/Inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/Tool/Inc
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+)
+
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
 )
 
 # Remove wrong libob.a library dependency when using cpp files

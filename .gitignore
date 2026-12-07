@@ -1,6 +1,7 @@
 # ---------------- 构建产物 ----------------
 build/
 build*/
+cmake-build-*/
 .cache/
 compile_commands.json
 
@@ -27,6 +28,7 @@ mx.scratch
 # ---------------- 日志 ----------------
 *.log
 
-# ---------------- DSH ----------------
-.dsh-drop/
+# ---------------- 本地资料 ----------------
 docs/
+README.md
+.dsh-drop/
