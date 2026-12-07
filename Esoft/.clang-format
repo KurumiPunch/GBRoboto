@@ -1,0 +1,75 @@
+---
+# Robotmini代码格式约定
+# 不应用于CubeMX生成的文件,避免冲突
+
+Language: Cpp
+BasedOnStyle: Google
+
+# ---------- 缩进 ----------
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4      # public:/private: 与 class 关键字对齐
+IndentCaseLabels: false
+IndentAccessModifiers: false
+
+# ---------- 行宽 ----------
+ColumnLimit: 100
+
+# ---------- 大括号：Allman，独占一行 ----------
+BreakBeforeBraces: Allman
+
+# ---------- 指针与引用贴着类型 ----------
+PointerAlignment: Left        # TIM_HandleTypeDef* htim_
+ReferenceAlignment: Left      # Chassis& chassis
+DerivePointerAlignment: false
+
+# ---------- 短语句：只有类内一行函数允许并成一行 ----------
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortNamespacesOnASingleLine: false
+
+# ---------- 函数定义之间、访问修饰符之前各留一个空行 ----------
+SeparateDefinitionBlocks: Always
+EmptyLineBeforeAccessModifier: Always
+MaxEmptyLinesToKeep: 1
+
+# ---------- 对齐 ----------
+# 数据表用行首注释，不用尾注释：尾注释会被对齐顶过 120 列然后折行，表就散了。
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AlignConsecutiveAssignments: false
+AlignConsecutiveDeclarations: false
+AlignAfterOpenBracket: Align
+AlignEscapedNewlines: Left
+AlignOperands: AlignAfterOperator
+
+# ---------- 参数换行 ----------
+BinPackArguments: true
+BinPackParameters: true
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowAllArgumentsOnNextLine: false
+
+# ---------- 构造函数初始化列表：一行一个 ----------
+PackConstructorInitializers: Never
+
+# ---------- include：顺序手写（标准库 → 项目头），不让工具重排 ----------
+SortIncludes: Never
+IncludeBlocks: Preserve
+
+# ---------- 其它 ----------
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+SpacesInAngles: false
+Cpp11BracedListStyle: true
+Standard: c++17
+FixNamespaceComments: false
+KeepEmptyLinesAtTheStartOfBlocks: false
+ReflowComments: false
