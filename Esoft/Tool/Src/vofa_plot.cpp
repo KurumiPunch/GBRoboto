@@ -1,28 +1,45 @@
 /**
  * @file    vofa_plot.cpp
- * @brief   JustFloat 帧的组帧与发送。
+ * @brief   组 JustFloat 帧：4 字节小端 float × N，再接 00 00 80 7F。
  */
 
 #include "vofa_plot.hpp"
 
 #include <cstring>
 
-/** 帧尾 0x7F800000 的小端字节序，上位机靠它判断一帧结束。 */
-static const uint8_t kFrameTail[4] = {0x00U, 0x00U, 0x80U, 0x7FU};
+#include "bsp_uart.hpp"
 
-void Vofa_SendFloats(Uart& uart, const float* data, uint8_t count)
+namespace
 {
-    if ((data == nullptr) || (count == 0U) || (count > kVofaMaxChannels))
+
+/** JustFloat 的帧尾，值恰好是正无穷，VOFA+ 靠它切帧。 */
+constexpr uint8_t kFrameTail[4] = {0x00U, 0x00U, 0x80U, 0x7FU};
+
+}  // namespace
+
+/**
+ * @brief 发一帧波形。
+ *
+ * @param port   发到哪一路串口
+ * @param values 各通道的值
+ * @param count  通道数
+ */
+void Vofa_SendFloats(Uart& port, const float* values, uint8_t count)
+{
+    if (values == nullptr)
     {
         return;
     }
 
-    /* float 数组本来就是连续小端，原样拷出去就行，不用逐个转字节 */
-    uint8_t frame[kVofaMaxChannels * sizeof(float) + sizeof(kFrameTail)];
-    const uint16_t payload = static_cast<uint16_t>(count * sizeof(float));
+    if (count > kVofaMaxChannels)
+    {
+        count = kVofaMaxChannels;
+    }
 
-    std::memcpy(frame, data, payload);
-    std::memcpy(&frame[payload], kFrameTail, sizeof(kFrameTail));
+    uint8_t frame[kVofaMaxChannels * sizeof(float) + sizeof(kFrameTail)] = {};
 
-    uart.Send(frame, static_cast<uint16_t>(payload + sizeof(kFrameTail)));
+    std::memcpy(frame, values, static_cast<std::size_t>(count) * sizeof(float));
+    std::memcpy(&frame[count * sizeof(float)], kFrameTail, sizeof(kFrameTail));
+
+    port.Send(frame, static_cast<uint16_t>(count * sizeof(float) + sizeof(kFrameTail)));
 }

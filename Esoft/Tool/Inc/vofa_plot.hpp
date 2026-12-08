@@ -1,6 +1,9 @@
 /**
  * @file    vofa_plot.hpp
- * @brief   VOFA+ JustFloat 波形：N 个小端 float + 4 字节帧尾，不需要协议头。
+ * @brief   VOFA+ 的 JustFloat 帧：一串小端 float 再加固定帧尾。
+ *
+ * 上位机按帧尾认帧，所以通道数可以随时变，只要一帧里别混着别的数据。
+ * 波形模式下调试口只发这个，不发文本。
  */
 
 #ifndef __VOFA_PLOT_HPP
@@ -8,17 +11,18 @@
 
 #include <cstdint>
 
-#include "bsp_uart.hpp"
+class Uart;
 
-/** 一帧最多几个通道。上位机里的元素个数要和这里对齐。 */
+/** 一帧最多带几个通道。按 921600 波特率和 100 Hz 估算，8 个差不多占三分之二。 */
 constexpr uint8_t kVofaMaxChannels = 8U;
 
 /**
  * @brief 发一帧波形。
- * @param uart  发往哪一路，通常就是上位机那路
- * @param data  通道数据，按 float 连续存放
- * @param count 通道数，超过 kVofaMaxChannels 直接返回
+ *
+ * @param port   发到哪一路串口
+ * @param values 各通道的值
+ * @param count  通道数，超过 kVofaMaxChannels 的部分直接不画
  */
-void Vofa_SendFloats(Uart& uart, const float* data, uint8_t count);
+void Vofa_SendFloats(Uart& port, const float* values, uint8_t count);
 
-#endif // __VOFA_PLOT_HPP
+#endif  // __VOFA_PLOT_HPP

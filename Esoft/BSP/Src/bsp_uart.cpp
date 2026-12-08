@@ -1,135 +1,73 @@
 /**
  * @file    bsp_uart.cpp
- * @brief   环形 DMA 接收与 DMA 发送的实现。
+ * @brief   UART 的空闲中断收帧与 DMA 发送。
  */
 
 #include "bsp_uart.hpp"
 
 #include <cstring>
 
-Uart::Uart(UART_HandleTypeDef* huart, uint8_t* rx_mem, uint16_t rx_size, GPIO_TypeDef* de_port, uint16_t de_pin)
-    : huart_(huart),
-      rx_mem_(rx_mem),
-      rx_size_(rx_size),
-      de_port_(de_port),
-      de_pin_(de_pin)
+/**
+ * @brief 构造，只记句柄。
+ *
+ * @param huart 底层 UART 句柄
+ */
+Uart::Uart(UART_HandleTypeDef* huart)
+    : huart_(huart)
 {
 }
 
-void Uart::Start(void)
+/**
+ * @brief 绑定接收队列，挂上第一个接收请求。
+ *
+ * @param rx_queue 接收帧队列，元素类型必须是 Frame
+ */
+void Uart::Init(osMessageQueueId_t rx_queue)
 {
-    HAL_UART_Receive_DMA(huart_, rx_mem_, rx_size_);
+    rx_queue_ = rx_queue;
+    HAL_UARTEx_ReceiveToIdle_DMA(huart_, rx_buf_, kUartFrameBytes);
+    __HAL_UART_DISABLE_IT(huart_, UART_IT_RXNE);
 }
 
-uint16_t Uart::Head(void) const
-{
-    /* Circular 模式下 NDTR 从 rx_size_ 递减到 0 再自动重装，减一下就是写到的位置 */
-    const uint16_t left = static_cast<uint16_t>(huart_->hdmarx->Instance->NDTR);
-
-    return (left >= rx_size_) ? 0U : static_cast<uint16_t>(rx_size_ - left);
-}
-
-uint16_t Uart::Available(void) const
-{
-    const uint16_t head = Head();
-
-    return static_cast<uint16_t>((head >= tail_) ? (head - tail_) : (rx_size_ - tail_ + head));
-}
-
-uint16_t Uart::Read(uint8_t* out, uint16_t max)
-{
-    uint16_t count = Available();
-
-    if (count > max)
-    {
-        count = max;
-    }
-
-    if (count == 0U)
-    {
-        return 0U;
-    }
-
-    /* 数据可能跨过缓冲区末尾，分两段拷 */
-    const uint16_t first = static_cast<uint16_t>(rx_size_ - tail_);
-    const uint16_t head_bytes = (count < first) ? count : first;
-
-    std::memcpy(out, &rx_mem_[tail_], head_bytes);
-
-    if (count > head_bytes)
-    {
-        std::memcpy(&out[head_bytes], rx_mem_, static_cast<size_t>(count - head_bytes));
-    }
-
-    tail_ = static_cast<uint16_t>((tail_ + count) % rx_size_);
-
-    return count;
-}
-
-void Uart::Drop(uint16_t count)
-{
-    tail_ = static_cast<uint16_t>((tail_ + count) % rx_size_);
-}
-
+/**
+ * @brief 通过 DMA 发送一段字节。
+ *
+ * @param data 待发送数据
+ * @param size 字节数，不得超过 kUartTxBytes
+ * @return 是否启动成功
+ */
 bool Uart::Send(const uint8_t* data, uint16_t size)
 {
-    if ((size == 0U) || (size > kUartTxBytes) || TxBusy())
+    if ((data == nullptr) || (size == 0U) || (size > kUartTxBytes))
     {
         return false;
     }
-
     std::memcpy(tx_buf_, data, size);
 
-    if (de_port_ != nullptr)
-    {
-        HAL_GPIO_WritePin(de_port_, de_pin_, GPIO_PIN_SET);
-    }
-
-    if (HAL_UART_Transmit_DMA(huart_, tx_buf_, size) != HAL_OK)
-    {
-        /* 没启动起来就得马上放总线，否则整条 RS485 被本机拉在半发送态 */
-        if (de_port_ != nullptr)
-        {
-            HAL_GPIO_WritePin(de_port_, de_pin_, GPIO_PIN_RESET);
-        }
-
-        return false;
-    }
-
-    return true;
+    return HAL_UART_Transmit_DMA(huart_, tx_buf_, size) == HAL_OK;
 }
 
-bool Uart::SendBlocking(const uint8_t* data, uint16_t size, uint32_t timeout_ms)
+/**
+ * @brief 把收到的字节打包成 Frame 投给业务，然后重挂 DMA。
+ *
+ * @param size 本帧字节数
+ */
+void Uart::OnRxEvent(uint16_t size)
 {
-    if ((size == 0U) || (size > kUartTxBytes))
+    if (size > kUartFrameBytes)
     {
-        return false;
+        size = kUartFrameBytes;
     }
 
-    if (de_port_ != nullptr)
+    Frame frame{};
+    frame.len = size;
+    std::memcpy(frame.data, rx_buf_, size);
+
+    if (rx_queue_ != nullptr)
     {
-        HAL_GPIO_WritePin(de_port_, de_pin_, GPIO_PIN_SET);
+        osMessageQueuePut(rx_queue_, &frame, 0U, 0U);
     }
 
-    const HAL_StatusTypeDef status = HAL_UART_Transmit(huart_, const_cast<uint8_t*>(data), size, timeout_ms);
-
-    if (de_port_ != nullptr)
-    {
-        HAL_GPIO_WritePin(de_port_, de_pin_, GPIO_PIN_RESET);
-    }
-
-    return status == HAL_OK;
-}
-
-bool Uart::TxBusy(void) const
-{
-    return huart_->gState != HAL_UART_STATE_READY;
-}
-
-void Uart::Service(void)
-{
-    if ((de_port_ != nullptr) && !TxBusy())
-    {
-        HAL_GPIO_WritePin(de_port_, de_pin_, GPIO_PIN_RESET);
-    }
+    HAL_UARTEx_ReceiveToIdle_DMA(huart_, rx_buf_, kUartFrameBytes);
+    __HAL_UART_DISABLE_IT(huart_, UART_IT_RXNE);
 }
