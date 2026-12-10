@@ -30,5 +30,27 @@ mx.scratch
 
 # ---------------- 本地资料 ----------------
 docs/
-README.md
+/README.md
 .dsh-drop/
+
+# ---------------- ESP32-C3 遥控手柄桥 ----------------
+esp32c3XBOX/.clangd
+
+# bluepad32 是第三方依赖（约 230 MB）。这里只把 ESP32 编译真正用到的
+# 那一小部分纳入版本管理，其余留在本地；缺失目录按 README 的
+# "首次拉取" 一节用 git clone 补齐即可。
+#
+# 示例、文档、测试、工具
+esp32c3XBOX/bluepad32/examples/
+esp32c3XBOX/bluepad32/docs/
+esp32c3XBOX/bluepad32/tests/
+esp32c3XBOX/bluepad32/tools/
+esp32c3XBOX/bluepad32/external/btstack/doc/
+esp32c3XBOX/bluepad32/external/btstack/example/
+esp32c3XBOX/bluepad32/external/btstack/test/
+esp32c3XBOX/bluepad32/external/btstack/tool/
+# 与 ESP32 无关的第三方代码
+esp32c3XBOX/bluepad32/external/btstack/3rd-party/STM32CubeF4/
+# 移植层只留 esp32，其余 46 个开发板的移植层不入库
+esp32c3XBOX/bluepad32/external/btstack/port/*/
+!esp32c3XBOX/bluepad32/external/btstack/port/esp32/
