@@ -54,3 +54,11 @@ esp32c3XBOX/bluepad32/external/btstack/3rd-party/STM32CubeF4/
 # 移植层只留 esp32，其余 46 个开发板的移植层不入库
 esp32c3XBOX/bluepad32/external/btstack/port/*/
 !esp32c3XBOX/bluepad32/external/btstack/port/esp32/
+# 平台层与芯片层同样只留 ESP32 引用到的
+# （port/esp32 的 CMakeLists 只用到 embedded/freertos/lwip 和 zephyr）
+esp32c3XBOX/bluepad32/external/btstack/platform/*/
+!esp32c3XBOX/bluepad32/external/btstack/platform/embedded/
+!esp32c3XBOX/bluepad32/external/btstack/platform/freertos/
+!esp32c3XBOX/bluepad32/external/btstack/platform/lwip/
+esp32c3XBOX/bluepad32/external/btstack/chipset/*/
+!esp32c3XBOX/bluepad32/external/btstack/chipset/zephyr/
