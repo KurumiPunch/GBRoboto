@@ -1,5 +1,6 @@
 #include "bsp_uart_rtos.hpp"
 #include "cstring"
+
 void Uart::Init()
 {
     HAL_UARTEx_ReceiveToIdle_DMA(huart_, rx_buf_, kUartFrameBytes);
